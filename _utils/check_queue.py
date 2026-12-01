@@ -33,18 +33,19 @@ def parse_entry(line):
   # crsid
   userid = line[3]
   # number of nodes
-  nnodes = int(line[6])
+  ncpus = int(line[6])
+  nnodes = int(line[7])
   # running or not
   # running = (line[5] != '0:00')
-  return userid, njobs, nnodes*njobs, arrayid
+  return userid, njobs, ncpus*nnodes*njobs, nnodes*njobs, arrayid
 
 def partition_info(partition):
   # get queue info
-  squeue = check_output(['squeue','-p', partition]).decode().splitlines()
-  jobs = Counter(); nodes = Counter(); arrays = dict()
+  squeue = check_output(['squeue','-p', partition, '-o', '"%.30i %.9P %.40j %.8u %.2t %.3c %.3C %.4D %.8M %R"']).decode().splitlines()
+  jobs = Counter(); cpus = Counter(); nodes = Counter(); arrays = dict()
   for line in squeue[1:]:
-    uid, j, n, aid = parse_entry(line)
-    jobs.update({uid: j}); nodes.update({uid: n})
+    uid, j, ncpu, nnodes, aid = parse_entry(line)
+    jobs.update({uid: j}); cpus.update({uid: ncpu}); nodes.update({uid: nnodes})
     if uid in arrays.keys(): 
       if not aid in arrays[uid]: arrays[uid].append(aid)
     else: arrays[uid] = [aid]
@@ -61,16 +62,16 @@ def partition_info(partition):
   
   print('#' * 100)
   print(f'Partition: {partition:15}Idle: {idle!s:6}Available: {up!s:6}Down: {down}')
-  print(f'Total jobs: {jobs.total()} in {arrays.total()} arrays    Total nodes: {nodes.total()}')
+  print(f'Total jobs: {jobs.total()} in {arrays.total()} arrays    Total CPUs: {cpus.total()}    Total Nodes: {nodes.total()}')
   print('Top users:')
-  print('User           Jobs   / arrays Nodes')
-  for uid, n in nodes.most_common(5):
-    print(f'{uid:15}{jobs[uid]!s:7}/ {arrays[uid]!s:7}{n}')
+  print('User           Jobs   / arrays CPUs   / Nodes')
+  for uid, _ in cpus.most_common(5):
+    print(f'{uid:15}{jobs[uid]!s:7}/ {arrays[uid]!s:7}{cpus[uid]!s:7}/ {nodes[uid]!s:7}')
   print('#'*100)
-  return up, down, idle, jobs.total(), nodes.total(), arrays.total(), len(jobs.keys())
+  return up, down, idle, jobs.total(), cpus.total(), nodes.total(), arrays.total(), len(jobs.keys())
 
-info_table = ['Partition      Idle  Avail Down  Users Jobs   / arrays Nodes']
+info_table = ['Partition      Idle  Avail Down  Users Jobs   / arrays CPUs   / Nodes']
 for partition in ['cclake','cclake-himem','sapphire','icelake','icelake-himem','desktop']:
-  up, down, idle, jobs, nodes, arrays, users = partition_info(partition)
-  info_table.append(f'{partition:15}{idle!s:6}{up!s:6}{down!s:6}{users!s:6}{jobs!s:7}/ {arrays!s:7}{nodes}')
+  up, down, idle, jobs, cpus, nodes, arrays, users = partition_info(partition)
+  info_table.append(f'{partition:15}{idle!s:6}{up!s:6}{down!s:6}{users!s:6}{jobs!s:7}/ {arrays!s:7}{cpus!s:7}/ {nodes!s:7}')
 for x in info_table: print(x)
