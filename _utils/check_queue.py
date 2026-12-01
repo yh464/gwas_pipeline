@@ -12,7 +12,8 @@ from subprocess import check_output
 from collections import Counter
 
 def parse_entry(line):
-  line = line.split()
+  line = line.strip().split()
+  if line[0] == '': line = line[1:]
   
   # number of jobs
   jobid = line[0]
