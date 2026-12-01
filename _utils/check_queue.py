@@ -38,7 +38,7 @@ def parse_entry(line):
   nnodes = int(line[7])
   # running or not
   # running = (line[5] != '0:00')
-  return userid, njobs, ncpus*nnodes*njobs, nnodes*njobs, arrayid
+  return userid, njobs, ncpus*njobs, nnodes*njobs, arrayid
 
 def partition_info(partition):
   # get queue info
