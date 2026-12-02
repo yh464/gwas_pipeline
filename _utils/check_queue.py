@@ -31,7 +31,7 @@ def parse_entry(line):
           njobs += last_job - first_job + 1
         except: 
           print('Error parsing job array: ' + ' '.join(line))
-          n_jobs += 1
+          njobs += 1
 
   arrayid = jobid.split('_')[0]
 
@@ -46,7 +46,7 @@ def parse_entry(line):
 
 def partition_info(partition):
   # get queue info
-  squeue = check_output(['squeue','-p', partition, '-o', '%.100i %.9P %.40j %.8u %.2t %.3c %.3C %.4D %.8M %R']).decode().splitlines()
+  squeue = check_output(['squeue','-p', partition, '-o', '%.70i %.9P %.40j %.8u %.2t %.3c %.3C %.4D %.8M %R']).decode().splitlines()
   jobs = Counter(); cpus = Counter(); nodes = Counter(); arrays = dict()
   for line in squeue[1:]:
     uid, j, ncpu, nnodes, aid = parse_entry(line)
