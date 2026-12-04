@@ -49,13 +49,13 @@ class array_submitter():
                  n_task = 1,
                  n_cpu = 1,
                  n_gpu = 0,
-                 log = '/home/yh464/rds/rds-rb643-ukbiobank2/Data_Users/yh464/logs',
-                 tmpdir = '/home/yh464/rds/rds-rb643-ukbiobank2/Data_Users/yh464/temp',
+                 log = f'/home/{os.getlogin()}/rds/hpc-work/logs',
+                 tmpdir = f'/home/{os.getlogin()}/rds/hpc-work/temp',
                  parallel = 1, # number of parallel processes, useful for small jobs that need <1 CPU
                  arraysize = 500, # array size limit, default 2000 for CSD3 cluster, QOS max jobs 500
                  email = True,
                  wallclock = -1, # total time limit per file, default 240 minutes
-                 env = 'wd', # default working environment
+                 env = 'gentoolspy', # default working environment
                  modules = [], # modules to load
                  dependency = [], # dependent jobs
                  account = None,
@@ -143,7 +143,9 @@ class array_submitter():
 
         # directories
         self.logdir = f'{log}/{self.name}'
+        os.makedirs(self.logdir, exist_ok = True)
         self.tmpdir = f'{tmpdir}/{self.name}'
+        os.makedirs(self.tmpdir, exist_ok = True)
 
         # SLURM status properties
         self.submitted = False
@@ -358,7 +360,7 @@ class array_submitter():
         if self.intr: 
             for x in os.listdir(self.tmpdir):
                 if x.find('wrap') >= 0: continue
-                _logger.log(f'Running interactively: {x}')
+                _logger.log(f'Running interactively: {self.tmpdir}/{x}')
                 os.system(f'bash {self.tmpdir}/{x}')
             return
         time = self.timeout * self._count
@@ -432,7 +434,7 @@ def get_slurm_config():
     page_size = os.sysconf("SC_PAGE_SIZE")
     total_mem_bytes = pages * page_size
 
-    n_cpu_per_task = int(os.environ['SLURM_CPUS_PER_TASK']) if 'SLURM_CPUS_PER_TASK' in os.environ else os.cpu_count()
+    n_cpu_per_task = int(os.environ['SLURM_CPUS_PER_TASK']) if 'SLURM_CPUS_PER_TASK' in os.environ else 4 # use max 4 CPUs in interactive mode
     n_cpu_on_node = int(os.environ['SLURM_CPUS_ON_NODE']) if 'SLURM_CPUS_ON_NODE' in os.environ else os.cpu_count()
 
     mem_per_task_mb = int(os.environ['SLURM_MEM_PER_CPU']) * n_cpu_per_task if 'SLURM_MEM_PER_CPU' in os.environ else \
