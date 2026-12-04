@@ -11,11 +11,8 @@ CHECK LOG
 '''
 
 from .logger import logger
-import os
-import argparse
-import re
-import warnings
-import math
+import os, argparse, re, math
+from pathlib import Path
 from hashlib import sha256
 _logger = logger()
 
@@ -49,8 +46,8 @@ class array_submitter():
                  n_task = 1,
                  n_cpu = 1,
                  n_gpu = 0,
-                 log = f'/home/{os.getlogin()}/rds/hpc-work/logs',
-                 tmpdir = f'/home/{os.getlogin()}/rds/hpc-work/temp',
+                 log = f'{Path.home()}/rds/hpc-work/logs',
+                 tmpdir = f'{Path.home()}/rds/hpc-work/temp',
                  parallel = 1, # number of parallel processes, useful for small jobs that need <1 CPU
                  arraysize = 500, # array size limit, default 2000 for CSD3 cluster, QOS max jobs 500
                  email = True,
